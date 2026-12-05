@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# Rules for contracts/modules.yaml.
+# Run: npm run --prefix contracts lint:modules   (scripts are disabled by contracts/.npmrc)
+# Rule tests: npm run --prefix contracts test:rules   (contracts/spectral-tests/modules/)
+functionsDir: ./spectral-functions
+functions: [fileSchema, moduleGraph]
+
+rules:
+  modules-schema:
+    description: The file conforms to contracts/schemas/modules.schema.json.
+    message: "{{error}}"
+    severity: error
+    given: $
+    then:
+      function: fileSchema
+      functionOptions: { path: schemas/modules.schema.json }
+  modules-graph:
+    description: Known modules and views, unique ids, calls and reads towards lower levels only.
+    message: "{{error}}"
+    severity: error
+    given: $
+    then:
+      function: moduleGraph

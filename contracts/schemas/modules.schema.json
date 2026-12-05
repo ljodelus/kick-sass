@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "modules.schema.json",
+  "title": "Modules",
+  "description": "Schema of contracts/modules.yaml: the modules of each backend, their level, the module APIs they may call and the published views they may read. The cross-references (known modules and views, calls and reads towards lower levels only, no call to a cross-cutting module, no dependency of the base on a derived product, unique ids) are checked by the rule modules-graph of contracts/.spectral-modules.yaml.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "modules", "other_readers"],
+  "properties": {
+    "version": { "type": "integer", "const": 1, "description": "Version of this file format." },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": { "$ref": "#/definitions/module" }
+    },
+    "other_readers": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Database roles that read published views without being the role of a module.",
+      "items": { "$ref": "#/definitions/otherReader" }
+    }
+  },
+  "definitions": {
+    "moduleId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]{1,30}$",
+      "description": "Code name of a module: package name in both backends, tag in contracts/openapi.yaml, database schema <id>, view schema <id>_api and role app_<id>. Names taken by the platform, keywords of SQL, Java and Python, and YAML 1.1 booleans are refused.",
+      "not": {
+        "enum": [
+          "platform", "audit", "kernel", "bootstrap", "console", "search", "guard", "public", "admin", "api",
+          "all", "analyse", "analyze", "and", "any", "array", "as", "asc", "both", "case", "cast", "check", "collate",
+          "column", "constraint", "create", "default", "desc", "distinct", "do", "else", "end", "except", "false",
+          "fetch", "for", "foreign", "from", "grant", "group", "having", "in", "into", "is", "leading", "limit",
+          "not", "null", "offset", "on", "only", "or", "order", "primary", "references", "returning", "select",
+          "some", "table", "then", "to", "trailing", "true", "union", "unique", "user", "using", "variadic", "when",
+          "where", "window", "with",
+          "abstract", "assert", "boolean", "break", "byte", "catch", "char", "class", "const", "continue", "double",
+          "enum", "extends", "final", "finally", "float", "goto", "if", "implements", "import", "instanceof", "int",
+          "interface", "long", "module", "native", "new", "package", "permits", "private", "protected", "record",
+          "return", "sealed", "short", "static", "strictfp", "super", "switch", "synchronized", "this", "throw",
+          "throws", "transient", "try", "var", "void", "volatile", "while", "yield",
+          "async", "await", "def", "del", "elif", "global", "lambda", "match", "nonlocal", "pass", "raise", "type",
+          "yes", "no", "off", "none"
+        ]
+      }
+    },
+    "viewName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{1,50}$",
+      "description": "Name of a view in the view schema of its module."
+    },
+    "viewRef": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]{1,30}_api\\.[a-z][a-z0-9_]{1,50}$",
+      "description": "Qualified name of a published view: <module>_api.<view>."
+    },
+    "viewRefs": {
+      "type": "array",
+      "maxItems": 100,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/viewRef" }
+    },
+    "viewNames": {
+      "type": "array",
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/viewName" }
+    },
+    "module": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "base", "name", "level", "calls", "views", "reads_views"],
+      "properties": {
+        "id": { "$ref": "#/definitions/moduleId" },
+        "base": {
+          "type": "boolean",
+          "description": "true for a module of the base, false for a module a derived product adds. A module of the base never calls nor reads a module of a derived product."
+        },
+        "cross_cutting": {
+          "type": "boolean",
+          "description": "true for a cross-cutting module of level 7: no module calls it or reads its views synchronously."
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Name of the module, in English." },
+        "level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "Level in the graph of synchronous dependencies: a module calls or reads only modules of a lower level, so the graph has no cycle. Levels 0 to 7 are the base; a module of a derived product has level 8 or more."
+        },
+        "calls": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "description": "Modules whose api package this module may import, from its infrastructure layer only, to call their module API synchronously.",
+          "items": { "$ref": "#/definitions/moduleId" }
+        },
+        "views": {
+          "allOf": [{ "$ref": "#/definitions/viewNames" }],
+          "description": "Views this module publishes in its schema <id>_api, read-only, with security_invoker."
+        },
+        "api_views": {
+          "allOf": [{ "$ref": "#/definitions/viewNames" }],
+          "description": "Published views that the module API reads in the transaction and under the role of its caller; each is granted to every module that calls this one."
+        },
+        "reads_views": {
+          "allOf": [{ "$ref": "#/definitions/viewRefs" }],
+          "description": "Other published views granted to the role app_<id>: USAGE on the view schema and SELECT on the exposed columns only, never USAGE on the schema of the other module. A view already granted through the api_views of a called module is not repeated."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "base": { "const": false } }, "required": ["base"] },
+          "then": { "properties": { "level": { "minimum": 8 }, "cross_cutting": { "const": false } } }
+        },
+        {
+          "if": { "properties": { "cross_cutting": { "const": true } }, "required": ["cross_cutting"] },
+          "then": { "properties": { "level": { "const": 7 } } }
+        }
+      ]
+    },
+    "otherReader": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "role", "description", "reads_views"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,40}$", "description": "Stable identifier of the reader." },
+        "role": {
+          "type": "string",
+          "pattern": "^app_[a-z][a-z0-9_]{1,40}$",
+          "description": "Database role that reads the views. When it is the role app_<id> of a declared module, the reads are checked as that module's."
+        },
+        "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "reads_views": { "$ref": "#/definitions/viewRefs" }
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: Apache-2.0
+# A module id with an underscore, which would make app_<id> and <id>_api ambiguous.
+# expect: modules-schema@modules.4.id
+version: 1
+modules:
+  - id: identity
+    base: true
+    name: Identity
+    level: 0
+    calls: []
+    views: [user_account_status, user_profile]
+    api_views: [user_account_status]
+    reads_views: []
+  - id: organizations
+    base: true
+    name: Organizations
+    level: 1
+    calls: [identity]
+    views: [organization]
+    reads_views: [identity_api.user_profile]
+  - id: crm
+    base: true
+    name: CRM
+    level: 4
+    calls: [identity, organizations]
+    views: [contact]
+    reads_views: [organizations_api.organization]
+  - id: analytics
+    base: true
+    cross_cutting: true
+    name: Analytics
+    level: 7
+    calls: []
+    views: []
+    reads_views: [crm_api.contact]
+  - id: partner_x
+    base: false
+    name: Partners of a derived product
+    level: 8
+    calls: [crm]
+    views: []
+    reads_views: [crm_api.contact]
+other_readers:
+  - id: request-guard
+    role: app_guard
+    description: Request guard.
+    reads_views: [identity_api.user_account_status, organizations_api.organization]

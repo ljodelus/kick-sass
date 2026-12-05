@@ -1,0 +1,291 @@
+# SPDX-License-Identifier: Apache-2.0
+# Modules of each backend: the same list, with the same module APIs, in Spring Boot and FastAPI.
+# This file is the source of the architecture rules (ArchUnit, import-linter), of the database
+# rights on the published views and, later, of the event types each module consumes.
+#
+# - base: true for a module of the base, false for a module a derived product adds. A module of
+#   the base never calls nor reads a module of a derived product.
+# - level: a module calls or reads only modules of a lower level, so synchronous dependencies
+#   have no cycle. A dependency in the other direction goes through events (outbox). Levels 0 to 7
+#   are the base; a module of a derived product has level 8 or more.
+# - cross_cutting: the module (level 7) is never called nor read synchronously by another module;
+#   it calls the others.
+# - calls: modules whose `api` package the module may import, from its infrastructure layer only.
+# - views: views the module publishes in its schema `<id>_api`.
+# - api_views: published views that the module API reads in the transaction and under the role
+#   of its caller; they are granted to every module that calls it.
+# - reads_views: other published views granted to the role `app_<id>`.
+# Lists are written in full: the YAML parser of the checks reads an alias of a list as an empty object.
+#
+# Schema: contracts/schemas/modules.schema.json. Check: npm run --prefix contracts lint:modules.
+# TODO(TK-050): event types consumed by each module.
+# TODO(TK-091): participants of the shared sagas.
+# TODO(TK-098): administration views `<id>_api.admin_*`, `subscriptions_api.plan` and
+#   `compliance_api.audit_entry` for their reader `app_console`.
+# TODO(TK-051): reader of `instance_api.maintenance_state` in the job executor.
+# TODO(TK-106): reader of `subscriptions_api.entitlements` for the quota policy.
+# TODO(TK-101): reader of `instance_api.subprocessor` for the public pages.
+version: 1
+
+modules:
+  # ---------------------------------------------------------------- Level 0
+  - id: identity
+    base: true
+    name: Identity and accounts
+    level: 0
+    calls: []
+    views: [user_account_status, user_profile, end_customer_link]
+    api_views: [user_account_status]
+    reads_views: []
+
+  # ---------------------------------------------------------------- Level 1
+  - id: organizations
+    base: true
+    name: Organizations
+    level: 1
+    calls: [identity]
+    views: [organization, member, authentication_policy, branding, team_membership, department_membership, allowed_custom_domain]
+    api_views: [organization, member]
+    reads_views: []
+  - id: instance
+    base: true
+    name: Platform
+    level: 1
+    calls: [identity]
+    views: [maintenance_state, provider_choice, subprocessor]
+    reads_views: []
+
+  # ---------------------------------------------------------------- Level 2
+  - id: authorization
+    base: true
+    name: Authorization
+    level: 2
+    calls: []  # reads identity and organizations through their views only
+    views: [effective_permission, share, field_mask, end_customer_access]
+    api_views: [effective_permission, share, field_mask, end_customer_access]
+    reads_views:
+      - identity_api.end_customer_link
+      - organizations_api.organization
+      - organizations_api.member
+      - organizations_api.authentication_policy
+      - organizations_api.team_membership
+      - organizations_api.department_membership
+  - id: subscriptions
+    base: true
+    name: Subscriptions
+    level: 2
+    calls: [identity]
+    views: [entitlements, plan]
+    api_views: [entitlements]
+    reads_views: []
+  - id: consents
+    base: true
+    name: Consents and suppressions
+    level: 2
+    calls: [identity]
+    views: [send_permission]
+    api_views: [send_permission]
+    reads_views: []
+
+  # ---------------------------------------------------------------- Level 3
+  - id: payments
+    base: true
+    name: Payments
+    level: 3
+    calls: [identity, organizations, authorization, subscriptions]
+    views: [payment_session, payment]
+    reads_views: []
+  - id: documents
+    base: true
+    name: Documents
+    level: 3
+    calls: [identity, organizations, authorization, subscriptions]  # instance through a view only
+    views: [document, attachment]
+    reads_views: [organizations_api.branding, instance_api.provider_choice]
+  - id: notifications
+    base: true
+    name: Notifications
+    level: 3
+    calls: [identity, organizations, consents]  # instance through a view only
+    views: []
+    reads_views: [identity_api.user_profile, organizations_api.branding, instance_api.provider_choice]
+  - id: integrations
+    base: true
+    name: Integrations
+    level: 3
+    calls: [identity, organizations, authorization, subscriptions]
+    views: []
+    reads_views: []
+
+  # ---------------------------------------------------------------- Level 4
+  - id: crm
+    base: true
+    name: Customer relationship management
+    level: 4
+    calls: [identity, organizations, authorization, subscriptions, documents, integrations, consents]
+    views: [contact, company, opportunity, segment_membership, search_document]
+    reads_views: [identity_api.user_profile]
+  - id: esignature
+    base: true
+    name: Electronic signature
+    level: 4
+    calls: [identity, organizations, authorization, documents]
+    views: [signature_request]
+    reads_views: []
+
+  # ---------------------------------------------------------------- Level 5
+  - id: sales
+    base: true
+    name: Sales and invoicing
+    level: 5
+    calls: [identity, organizations, authorization, crm, payments, subscriptions, documents, esignature]
+    views: [invoice, quote, product]
+    reads_views: [identity_api.end_customer_link]
+
+  # ---------------------------------------------------------------- Level 6
+  - id: einvoicing
+    base: true
+    name: Electronic invoicing
+    level: 6
+    calls: [identity, organizations, authorization, sales, subscriptions]
+    views: [transmission]
+    reads_views: []
+  - id: appointments
+    base: true
+    name: Appointments
+    level: 6
+    calls: [identity, organizations, authorization, sales, payments, subscriptions, integrations]
+    views: [appointment]
+    reads_views: [identity_api.end_customer_link]
+  - id: campaigns
+    base: true
+    name: Campaigns
+    level: 6
+    calls: [identity, organizations, authorization, crm, subscriptions, consents]
+    views: [campaign]
+    reads_views: [crm_api.contact, crm_api.company, crm_api.opportunity, crm_api.segment_membership]
+  - id: helpdesk
+    base: true
+    name: Customer support
+    level: 6
+    calls: [identity, organizations, authorization, crm, subscriptions, documents]  # sales through its views only
+    views: [ticket]
+    reads_views:
+      - identity_api.user_profile
+      - identity_api.end_customer_link
+      - crm_api.contact
+      - crm_api.company
+      - crm_api.opportunity
+      - crm_api.segment_membership
+      - sales_api.invoice
+      - sales_api.quote
+      - sales_api.product
+
+  # ---------------------------------------------------------------- Level 7 (cross-cutting)
+  # "Calls all" means every module of a lower level that publishes a module API.
+  - id: compliance
+    base: true
+    cross_cutting: true
+    name: Audit and compliance
+    level: 7
+    calls: []  # erasure, purge and export go through asynchronous commands
+    views: [audit_entry]
+    reads_views: []
+  - id: assistant
+    base: true
+    cross_cutting: true
+    name: AI assistant
+    level: 7
+    calls:
+      [identity, organizations, authorization, subscriptions, consents, payments, documents, integrations, crm,
+       esignature, sales, einvoicing, appointments, campaigns, helpdesk]
+    views: []
+    reads_views:
+      - instance_api.provider_choice
+      - crm_api.contact
+      - crm_api.company
+      - crm_api.opportunity
+      - crm_api.segment_membership
+      - documents_api.document
+      - documents_api.attachment
+      - sales_api.invoice
+      - sales_api.quote
+      - sales_api.product
+  - id: analytics
+    base: true
+    cross_cutting: true
+    name: Analytics
+    level: 7
+    calls: [authorization]  # access decisions on reports; reads the other modules through their views
+    views: []
+    reads_views:
+      - organizations_api.organization
+      - crm_api.contact
+      - crm_api.company
+      - crm_api.opportunity
+      - crm_api.segment_membership
+      - documents_api.document
+      - documents_api.attachment
+      - payments_api.payment_session
+      - payments_api.payment
+      - esignature_api.signature_request
+      - sales_api.invoice
+      - sales_api.quote
+      - sales_api.product
+      - einvoicing_api.transmission
+      - appointments_api.appointment
+      - helpdesk_api.ticket
+      - campaigns_api.campaign
+  - id: dataexchange
+    base: true
+    cross_cutting: true
+    name: Import and export
+    level: 7
+    calls:
+      [identity, organizations, authorization, subscriptions, consents, payments, documents, integrations, crm,
+       esignature, sales, einvoicing, appointments, campaigns, helpdesk]
+    views: []
+    reads_views: []
+  - id: demo
+    base: true
+    cross_cutting: true
+    name: Demonstration
+    level: 7
+    calls:
+      [identity, organizations, authorization, subscriptions, consents, payments, documents, integrations, crm,
+       esignature, sales, einvoicing, appointments, campaigns, helpdesk]
+    views: []
+    reads_views: [subscriptions_api.plan]
+
+# Roles that are not the role of a module. A reader whose role is that of a module is checked as
+# that module.
+other_readers:
+  - id: request-guard
+    role: app_guard
+    description: >-
+      Request guard of the kernel, in its short read-only transaction: account status, membership,
+      authentication policy, organization status, maintenance, module activation and the decision
+      on the action, loaded from the authorization views.
+    reads_views:
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+      - identity_api.user_account_status
+      - organizations_api.organization
+      - organizations_api.member
+      - organizations_api.authentication_policy
+      - organizations_api.team_membership
+      - organizations_api.department_membership
+      - subscriptions_api.entitlements
+      - instance_api.maintenance_state
+  - id: search
+    role: app_search
+    description: Global search across modules, under row-level security.
+    reads_views: [crm_api.search_document]
+  - id: custom-domain-ask
+    role: app_domain_ask
+    description: >-
+      Endpoint asked by the reverse proxy before it requests a certificate for a custom domain,
+      without an organization context.
+    reads_views: [organizations_api.allowed_custom_domain]

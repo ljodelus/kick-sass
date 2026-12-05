@@ -5,14 +5,16 @@ Single source of everything shared between the backends and the fronts. Code tha
 | Path | Content |
 |---|---|
 | `openapi.yaml` | HTTP API (OpenAPI 3.1): shared conventions and, per module tag, its operations |
+| `modules.yaml` | Modules of the backends: level, module APIs they may call, views they publish and read ([schema](schemas/modules.schema.json)) |
 | `surfaces.yaml` | API surfaces: route prefix, token issuer and audience ([schema](schemas/surfaces.schema.json)) |
 | `events/` | Events and asynchronous commands (AsyncAPI 3.1): `envelope.json`, one document per module from `_template.yaml`, `translators.yaml` ([schema](schemas/translators.schema.json)) |
 | `COMPATIBILITY.md` | What may change within a version, deprecation, event versions |
-| `.spectral.yaml` | Style and project rules checked on every change |
+| `.spectral.yaml` | Style and project rules of the API and events, checked on every change |
+| `.spectral-modules.yaml`, `spectral-functions/` | Rules of `modules.yaml` and the functions of the project rules |
 | `spectral-tests/` | Conforming and faulty documents that test every project rule |
 | `schemas/` | JSON schemas of the shared files |
 
-Still to come: modules (`modules.yaml`), jobs, authorization, audit, retention, resilience, telemetry, secrets, templates, AI prompts and tool definitions (`ai/`), container images (`images.yaml`) and reference cases.
+Still to come: jobs, authorization, audit, retention, resilience, telemetry, secrets, templates, AI prompts and tool definitions (`ai/`), container images (`images.yaml`) and reference cases.
 
 ## Check
 
