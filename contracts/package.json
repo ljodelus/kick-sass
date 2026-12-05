@@ -4,7 +4,9 @@
   "description": "Tools that check the KickSaaS contract.",
   "license": "Apache-2.0",
   "scripts": {
-    "lint": "spectral lint openapi.yaml \"events/*.yaml\" \"!events/translators.yaml\" --ruleset .spectral.yaml --fail-severity=hint",
+    "lint": "npm run lint:contract && npm run lint:modules",
+    "lint:contract": "spectral lint openapi.yaml \"events/*.yaml\" \"!events/translators.yaml\" --ruleset .spectral.yaml --fail-severity=hint",
+    "lint:modules": "spectral lint modules.yaml --ruleset .spectral-modules.yaml --fail-severity=hint",
     "test:rules": "node spectral-tests/run.mjs"
   },
   "devDependencies": {

@@ -1,0 +1,346 @@
+# SPDX-License-Identifier: Apache-2.0
+# Modules of each backend: the same list, with the same module APIs, in Spring Boot and FastAPI.
+# This file is the source of the architecture rules (ArchUnit, import-linter), of the database
+# rights on the published views and, later, of the event types each module consumes.
+#
+# - level: a module calls or reads only modules of a lower level, so synchronous dependencies
+#   have no cycle. A dependency in the other direction goes through events (outbox).
+# - calls: modules whose `api` package the module may import, from its infrastructure layer only.
+# - views: views the module publishes in its schema `<id>_api`.
+# - reads_views: published views granted to the role `app_<id>`.
+# A module of level 7 (compliance, assistant, analytics, dataexchange, demo) is never called
+# synchronously by a business module.
+# A module added by a derived product is declared here, without a context, and registered in the
+# composition root; a module of the base never depends on it.
+#
+# Schema: contracts/schemas/modules.schema.json. Check: npm run --prefix contracts lint:modules.
+# TODO(TK-050): event types consumed by each module.
+# TODO(TK-091): participants of the shared sagas.
+# TODO(TK-098): administration views `<id>_api.admin_*` and their reader `app_console`.
+version: 1
+
+modules:
+  # ---------------------------------------------------------------- Level 0
+  - id: identity
+    context: BC-01
+    name: Identity and accounts
+    level: 0
+    calls: []
+    views: [user_account_status, user_profile, end_customer_link]
+    reads_views: []
+
+  # ---------------------------------------------------------------- Level 1
+  - id: organizations
+    context: BC-02
+    name: Organizations
+    level: 1
+    calls: [identity]
+    views: [organization, member, authentication_policy, branding, team_membership, department_membership, allowed_custom_domain]
+    reads_views: []
+  - id: instance
+    context: BC-21
+    name: Platform
+    level: 1
+    calls: [identity]
+    views: [maintenance_state, provider_choice, subprocessor]
+    reads_views: []
+
+  # ---------------------------------------------------------------- Level 2
+  - id: authorization
+    context: BC-03
+    name: Authorization
+    level: 2
+    calls: []  # reads identity and organizations through their views only
+    views: [effective_permission, share, field_mask, end_customer_access]
+    reads_views:
+      - identity_api.end_customer_link
+      - organizations_api.organization
+      - organizations_api.member
+      - organizations_api.authentication_policy
+      - organizations_api.team_membership
+      - organizations_api.department_membership
+  - id: subscriptions
+    context: BC-10
+    name: Subscriptions
+    level: 2
+    calls: [identity]
+    views: [entitlements, plan]
+    reads_views: []
+  - id: consents
+    context: BC-23
+    name: Consents and suppressions
+    level: 2
+    calls: [identity]
+    views: [send_permission]
+    reads_views: []
+
+  # ---------------------------------------------------------------- Level 3
+  - id: payments
+    context: BC-09
+    name: Payments
+    level: 3
+    calls: [identity, organizations, authorization, subscriptions]
+    views: [payment_session, payment]
+    reads_views:
+      - organizations_api.organization
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+  - id: documents
+    context: BC-12
+    name: Documents
+    level: 3
+    calls: [identity, organizations, authorization, subscriptions]  # instance through a view only
+    views: [document, attachment]
+    reads_views:
+      - organizations_api.organization
+      - organizations_api.branding
+      - instance_api.provider_choice
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+  - id: notifications
+    context: BC-15
+    name: Notifications
+    level: 3
+    calls: [identity, organizations, consents]  # instance through a view only
+    views: []
+    reads_views:
+      - identity_api.user_account_status
+      - identity_api.user_profile
+      - organizations_api.organization
+      - organizations_api.branding
+      - instance_api.provider_choice
+      - consents_api.send_permission
+  - id: integrations
+    context: BC-19
+    name: Integrations
+    level: 3
+    calls: [identity, organizations, authorization, subscriptions]
+    views: []
+    reads_views:
+      - organizations_api.organization
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+
+  # ---------------------------------------------------------------- Level 4
+  - id: crm
+    context: BC-04
+    name: Customer relationship management
+    level: 4
+    calls: [identity, organizations, authorization, subscriptions, documents, integrations, consents]
+    views: [contact, company, opportunity, segment_membership, search_document]
+    reads_views:
+      - identity_api.user_profile
+      - consents_api.send_permission
+      - organizations_api.organization
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+  - id: esignature
+    context: BC-13
+    name: Electronic signature
+    level: 4
+    calls: [identity, organizations, authorization, documents]
+    views: [signature_request]
+    reads_views:
+      - organizations_api.organization
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+
+  # ---------------------------------------------------------------- Level 5
+  - id: sales
+    context: BC-07
+    name: Sales and invoicing
+    level: 5
+    calls: [identity, organizations, authorization, crm, payments, subscriptions, documents, esignature]
+    views: [invoice, quote, product]
+    reads_views:
+      - identity_api.end_customer_link
+      - organizations_api.organization
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+
+  # ---------------------------------------------------------------- Level 6
+  - id: einvoicing
+    context: BC-08
+    name: Electronic invoicing
+    level: 6
+    calls: [identity, organizations, authorization, sales, subscriptions]
+    views: [transmission]
+    reads_views:
+      - organizations_api.organization
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+  - id: appointments
+    context: BC-11
+    name: Appointments
+    level: 6
+    calls: [identity, organizations, authorization, sales, payments, subscriptions, integrations]
+    views: [appointment]
+    reads_views:
+      - identity_api.end_customer_link
+      - organizations_api.organization
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+  - id: campaigns
+    context: BC-06
+    name: Campaigns
+    level: 6
+    calls: [identity, organizations, authorization, crm, subscriptions, consents]
+    views: [campaign]
+    reads_views:
+      - consents_api.send_permission
+      - crm_api.contact
+      - crm_api.company
+      - crm_api.opportunity
+      - crm_api.segment_membership
+      - organizations_api.organization
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+  - id: helpdesk
+    context: BC-14
+    name: Customer support
+    level: 6
+    calls: [identity, organizations, authorization, crm, subscriptions, documents]
+    views: [ticket]
+    reads_views:
+      - identity_api.user_profile
+      - identity_api.end_customer_link
+      - crm_api.contact
+      - crm_api.company
+      - crm_api.opportunity
+      - crm_api.segment_membership
+      - organizations_api.organization
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+
+  # ---------------------------------------------------------------- Level 7 (cross-cutting)
+  - id: compliance
+    context: BC-16
+    name: Audit and compliance
+    level: 7
+    calls: []  # erasure, purge and export go through asynchronous commands
+    views: [audit_entry]
+    reads_views: []
+  - id: assistant
+    context: BC-17
+    name: AI assistant
+    level: 7
+    calls:
+      [identity, organizations, instance, authorization, subscriptions, consents, payments, documents, notifications,
+       integrations, crm, esignature, sales, einvoicing, appointments, campaigns, helpdesk]
+    views: []
+    reads_views:
+      - instance_api.provider_choice
+      - crm_api.contact
+      - crm_api.company
+      - crm_api.opportunity
+      - crm_api.segment_membership
+      - documents_api.document
+      - documents_api.attachment
+      - sales_api.invoice
+      - sales_api.quote
+      - sales_api.product
+      - organizations_api.organization
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+  - id: analytics
+    context: BC-18
+    name: Analytics
+    level: 7
+    calls: []  # reads the published views only
+    views: []
+    reads_views:
+      - crm_api.contact
+      - crm_api.company
+      - crm_api.opportunity
+      - crm_api.segment_membership
+      - documents_api.document
+      - documents_api.attachment
+      - payments_api.payment_session
+      - payments_api.payment
+      - esignature_api.signature_request
+      - sales_api.invoice
+      - sales_api.quote
+      - sales_api.product
+      - einvoicing_api.transmission
+      - appointments_api.appointment
+      - helpdesk_api.ticket
+      - campaigns_api.campaign
+      - organizations_api.organization
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+  - id: dataexchange
+    context: BC-20
+    name: Import and export
+    level: 7
+    calls:
+      [identity, organizations, instance, authorization, subscriptions, consents, payments, documents, notifications,
+       integrations, crm, esignature, sales, einvoicing, appointments, campaigns, helpdesk]
+    views: []
+    reads_views:
+      - organizations_api.organization
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+  - id: demo
+    context: BC-22
+    name: Demonstration
+    level: 7
+    calls:
+      [identity, organizations, instance, authorization, subscriptions, consents, payments, documents, notifications,
+       integrations, crm, esignature, sales, einvoicing, appointments, campaigns, helpdesk]
+    views: []
+    reads_views:
+      - subscriptions_api.plan
+      - organizations_api.organization
+      - authorization_api.effective_permission
+      - authorization_api.share
+      - authorization_api.field_mask
+      - authorization_api.end_customer_access
+
+other_readers:
+  - id: request-guard
+    role: app_authorization
+    description: >-
+      Request guard of the kernel, in its short read-only transaction: account status, membership,
+      authentication policy, organization status, maintenance and module activation.
+    reads_views:
+      - identity_api.user_account_status
+      - organizations_api.organization
+      - organizations_api.member
+      - organizations_api.authentication_policy
+      - organizations_api.team_membership
+      - organizations_api.department_membership
+      - subscriptions_api.entitlements
+      - instance_api.maintenance_state
+  - id: custom-domain-ask
+    role: app_domain_ask
+    description: >-
+      Endpoint asked by the reverse proxy before it requests a certificate for a custom domain,
+      without an organization context.
+    reads_views:
+      - organizations_api.allowed_custom_domain

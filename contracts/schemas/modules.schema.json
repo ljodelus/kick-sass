@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "modules.schema.json",
+  "title": "Modules",
+  "description": "Schema of contracts/modules.yaml: the modules of each backend, their level, the module APIs they may call and the published views they may read. The cross-references (known modules and views, calls and reads towards lower levels only, unique ids) are checked by the rule modules-graph of contracts/.spectral-modules.yaml.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "modules", "other_readers"],
+  "properties": {
+    "version": { "type": "integer", "const": 1, "description": "Version of this file format." },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": { "$ref": "#/definitions/module" }
+    },
+    "other_readers": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Database roles that are not the role of a module and read published views.",
+      "items": { "$ref": "#/definitions/otherReader" }
+    }
+  },
+  "definitions": {
+    "moduleId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]{1,30}$",
+      "description": "Code name of a module: package name in both backends, tag in contracts/openapi.yaml, database schema <id>, view schema <id>_api and role app_<id>."
+    },
+    "viewName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{1,50}$",
+      "description": "Name of a view in the view schema of its module."
+    },
+    "viewRef": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]{1,30}_api\\.[a-z][a-z0-9_]{1,50}$",
+      "description": "Qualified name of a published view: <module>_api.<view>."
+    },
+    "viewRefs": {
+      "type": "array",
+      "maxItems": 100,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/viewRef" }
+    },
+    "module": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "level", "calls", "views", "reads_views"],
+      "properties": {
+        "id": { "$ref": "#/definitions/moduleId" },
+        "context": {
+          "type": "string",
+          "pattern": "^BC-[0-9]{2}$",
+          "description": "Bounded context implemented by a module of the base; a module added by a derived product has none."
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Name of the module, in English." },
+        "level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "Level in the graph of synchronous dependencies: a module calls or reads only modules of a lower level, so the graph has no cycle."
+        },
+        "calls": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "description": "Modules whose api package this module may import, from its infrastructure layer only, to call their module API synchronously.",
+          "items": { "$ref": "#/definitions/moduleId" }
+        },
+        "views": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "description": "Views this module publishes in its schema <id>_api, read-only, with security_invoker.",
+          "items": { "$ref": "#/definitions/viewName" }
+        },
+        "reads_views": {
+          "allOf": [{ "$ref": "#/definitions/viewRefs" }],
+          "description": "Published views of other modules granted to the role app_<id>: USAGE on the view schema and SELECT on the exposed columns only, never USAGE on the schema of the other module."
+        }
+      }
+    },
+    "otherReader": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "role", "description", "reads_views"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,40}$", "description": "Stable identifier of the reader." },
+        "role": {
+          "type": "string",
+          "pattern": "^app_[a-z][a-z0-9_]{1,40}$",
+          "description": "Database role that reads the views. It may be the role of a module when a component outside that module uses it, such as the request guard under app_authorization."
+        },
+        "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "reads_views": { "$ref": "#/definitions/viewRefs" }
+      }
+    }
+  }
+}
