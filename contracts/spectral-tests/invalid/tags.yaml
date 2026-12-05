@@ -1,7 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
-# expect: kicksaas-tag-declared-module
+# Global tag and operation tag that are not modules.
+# expect: kicksaas-tag-declared-module@tags.1.name, kicksaas-tag-declared-module@paths./v1/app/invoices.get.tags.0
 openapi: 3.1.1
 info: { title: Rule test, version: 0.1.0, description: Faulty document., license: { name: Apache License 2.0, identifier: Apache-2.0 }, contact: { url: https://github.com/ljodelus/kick-sass } }
 servers: [{ url: /, description: API }]
 tags: [{ name: crm, description: Contacts. }, { name: billing, description: Not a module. }]
-paths: {}
+paths:
+  /v1/app/invoices:
+    get:
+      tags: [billing]
+      operationId: listInvoices
+      summary: List invoices
+      security: [{ app: [] }]
+      responses:
+        "200": { description: Invoices. }

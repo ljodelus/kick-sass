@@ -1,30 +1,40 @@
 # SPDX-License-Identifier: Apache-2.0
-# A context that is not a BC identifier.
-# expect: modules-schema
+# A module of the base that calls a module of a derived product.
+# expect: modules-graph@modules.3.calls.0
 version: 1
 modules:
   - id: identity
-    context: BC-01
+    base: true
     name: Identity
     level: 0
     calls: []
-    views: [user_account_status]
+    views: [user_account_status, user_profile]
+    api_views: [user_account_status]
     reads_views: []
   - id: organizations
-    context: BC-02
+    base: true
     name: Organizations
     level: 1
     calls: [identity]
     views: [organization]
-    reads_views: [identity_api.user_account_status]
+    reads_views: [identity_api.user_profile]
   - id: crm
-    context: CRM
+    base: true
     name: CRM
     level: 4
     calls: [identity, organizations]
     views: [contact]
     reads_views: [organizations_api.organization]
+  - id: analytics
+    base: true
+    cross_cutting: true
+    name: Analytics
+    level: 7
+    calls: [partners]
+    views: []
+    reads_views: [crm_api.contact]
   - id: partners
+    base: false
     name: Partners of a derived product
     level: 8
     calls: [crm]
@@ -32,6 +42,6 @@ modules:
     reads_views: [crm_api.contact]
 other_readers:
   - id: request-guard
-    role: app_authorization
+    role: app_guard
     description: Request guard.
-    reads_views: [identity_api.user_account_status]
+    reads_views: [identity_api.user_account_status, organizations_api.organization]
