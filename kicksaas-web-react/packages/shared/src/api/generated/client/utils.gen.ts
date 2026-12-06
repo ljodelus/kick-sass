@@ -1,5 +1,7 @@
-// SPDX-License-Identifier: Apache-2.0
-// Generated from contracts/openapi.yaml by Hey API. Do not edit: run "npm run --prefix contracts generate".
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: Hey API
+// Runtime of the client, copied from @hey-api/openapi-ts. Do not edit: run "npm run --prefix contracts generate".
+// @ts-nocheck
 
 import { getAuthToken } from '../core/auth.gen';
 import type { QuerySerializerOptions } from '../core/bodySerializer.gen';

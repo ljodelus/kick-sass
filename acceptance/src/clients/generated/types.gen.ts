@@ -46,7 +46,11 @@ export type Problem = {
     errors?: Array<ProblemFieldError>;
 };
 
-export type ProblemFieldError = unknown & {
+/**
+ * One invalid member of the request body (`pointer`) or one invalid parameter (`parameter`): exactly one of the two is present.
+ *
+ */
+export type ProblemFieldError = {
     /**
      * JSON Pointer (RFC 6901) to the invalid member of the request body.
      */
@@ -77,7 +81,8 @@ export type Money = {
 };
 
 /**
- * Instant in UTC (RFC 3339), always with the suffix `Z`.
+ * Instant (RFC 3339). The API always writes it in UTC, with the suffix `Z`; it reads any offset.
+ *
  */
 export type Instant = string;
 
@@ -87,7 +92,7 @@ export type Instant = string;
 export type CalendarDate = string;
 
 /**
- * ISO 8601 duration.
+ * ISO 8601 duration, read as a string by both backends and converted by the domain.
  */
 export type Duration = string;
 

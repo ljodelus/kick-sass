@@ -7,7 +7,12 @@ input-file-type: openapi
 openapi-scopes: [schemas]
 output-model-type: pydantic_v2.BaseModel
 target-python-version: "3.14"
-target-pydantic-version: "2.12"
+target-pydantic-version: "2.14"
+# An optional property that is not nullable may be absent, never null: absence is MISSING, outside
+# model_fields_set and model_dump, and an explicit null is refused.
+use-missing-sentinel: true
+# No coercion of a string into a number or a boolean, nor of a number into a string.
+strict-types: [str, int, float, bool]
 use-annotated: true
 field-constraints: true
 use-standard-collections: true
@@ -22,6 +27,6 @@ disable-timestamp: true
 no-allow-remote-refs: true
 strict-refs: true
 formatters: [black, isort]
-# The format of an email address is checked by the domain, the same way in both backends (no
-# email-validator, no @Email): the model keeps the string and its maximum length.
-type-mappings: ["string+email=string"]
+# The formats email, uri, uri-reference and duration are checked by the domain, the same way in both
+# backends: the model keeps the string, its pattern and its maximum length.
+type-mappings: ["string+email=string", "string+uri=string", "string+uri-reference=string", "string+duration=string"]

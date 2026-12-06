@@ -181,6 +181,8 @@ schemas:
     properties:
       email: { type: string, format: email, maxLength: 254, x-kicksaas-classification: confidential, x-kicksaas-personal: true }
       display_name: { type: [string, "null"], maxLength: 200, x-kicksaas-classification: confidential, x-kicksaas-personal: true }
+      website: { type: string, format: uri, maxLength: 2048, x-kicksaas-classification: confidential }
+      follow_up_after: { $ref: "#/components/schemas/Duration", x-kicksaas-classification: internal }
   ContactUpdate:
     type: object
     additionalProperties: false

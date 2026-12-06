@@ -22,13 +22,19 @@ additionalProperties:
   # JsonNullable is not needed: a nullable property is "type: [T, 'null']".
   openApiNullable: false
   useJspecify: true
-  # DTOs are immutable records.
+  # DTOs are immutable records; a list that is absent stays null, so that @NotNull applies.
   useRecords: true
-  # Inclusion and null handling stay with the backend's JSON mapper.
+  containerDefaultToNull: true
+  # Inclusion stays with the backend's JSON mapper. An optional property that is not nullable is
+  # marked @NullRejected (template record.mustache): the backend refuses an explicit null on it.
   generateJsonIncludeAnnotations: false
-  generateJsonSetterNullsAnnotations: false
+  generateJsonSetterNullsAnnotations: true
   # The contract is served by the backend from contracts/openapi.yaml, never from annotations.
   documentationProvider: none
   annotationLibrary: none
   hideGenerationTimestamp: true
   sourceFolder: src/main/java
+# The formats uri and uri-reference are checked by the domain, the same way in both backends: the DTO
+# keeps the string, its pattern and its maximum length (Bean Validation has no @Size for a URI).
+typeMappings:
+  URI: String

@@ -7,7 +7,8 @@ import java.util.Objects;
 import com.afrixsolution.kicksaas.generated.http.model.ProblemFieldError;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import java.net.URI;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -35,9 +36,9 @@ import jakarta.annotation.Generated;
 
 @Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.27.0")
 public record Problem(
-    @NotNull @Valid @Size(max = 2048) 
+    @NotNull @Pattern(regexp = "^urn:kicksaas:problem:[a-z][a-z0-9-]{2,63}$") @Size(max = 85) 
     @JsonProperty("type")
-    URI type,
+    String type,
 
     @NotNull @Size(max = 200) 
     @JsonProperty("title")
@@ -63,14 +64,9 @@ public record Problem(
     @JsonProperty("correlation_id")
     String correlationId,
 
+    @NullRejected
     @Size(max = 100) 
     @JsonProperty("errors")
     @Nullable List<@Valid ProblemFieldError> errors
 ) {
-
-  public Problem {
-    if (errors == null) {
-      errors = new ArrayList<>();
-    }
-  }
 }

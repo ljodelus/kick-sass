@@ -101,9 +101,18 @@ function python() {
   return { python: join(bin, 'python'), datamodelCodegen: join(bin, 'datamodel-codegen') };
 }
 
-// Installs what is missing and returns the paths of the tools.
-export async function tools() {
-  return { openapiGenerator: await openapiGenerator(), oasdiff: await oasdiff(), ...python() };
+const installers = {
+  openapiGenerator: async () => ({ openapiGenerator: await openapiGenerator() }),
+  oasdiff: async () => ({ oasdiff: await oasdiff() }),
+  python: async () => python(),
+};
+
+// Installs the named tools that are missing (all of them by default) and returns their paths:
+// openapiGenerator, oasdiff, python (with datamodelCodegen).
+export async function tools(names = Object.keys(installers)) {
+  const installed = {};
+  for (const name of names) Object.assign(installed, await installers[name]());
+  return installed;
 }
 
 // A fresh temporary directory, under its long name (a Windows short name breaks some tools).

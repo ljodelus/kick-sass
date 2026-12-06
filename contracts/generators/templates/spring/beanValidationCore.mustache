@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: 2018 OpenAPI-Generator Contributors (https://openapi-gen
 Copy of JavaSpring/beanValidationCore.mustache of openapi-generator 7.27.0 (Apache 2.0), with two changes:
 - no @Pattern on a date or a date-time (Bean Validation has no validator for them);
 - no @Email: the format of an email address is checked by the domain, the same way in both backends.
-Compare with the original at every upgrade of openapi-generator (tests/run.mjs checks the version).
+tests/run.mjs checks that the copy differs from the original only by these changes.
 }}{{^isUuid}}{{#pattern}}{{^isByteArray}}{{^isDate}}{{^isDateTime}}@Pattern(regexp = "{{{pattern}}}"{{#vendorExtensions.x-pattern-message}}, message = "{{vendorExtensions.x-pattern-message}}"{{/vendorExtensions.x-pattern-message}}) {{/isDateTime}}{{/isDate}}{{/isByteArray}}{{/pattern}}{{!
 minLength && maxLength set
 }}{{#minLength}}{{#maxLength}}@Size(min = {{minLength}}, max = {{maxLength}}{{#vendorExtensions.x-size-message}}, message = "{{vendorExtensions.x-size-message}}"{{/vendorExtensions.x-size-message}}) {{/maxLength}}{{/minLength}}{{!

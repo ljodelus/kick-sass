@@ -17,12 +17,15 @@ their meaning; this script removes only those differences:
 - "anyOf: [T, null]", where T has a type, becomes "type: [T, 'null']" in a schema, and T alone for
   an optional parameter (an absent parameter is not a null one); "default: null" is removed;
 - every operation states its security, the default one when it has none, in the specification and
-  in the copy of the contract it is compared with (FastAPI states it on each operation).
+  in the copy of the contract it is compared with (FastAPI states it on each operation);
+- the formats checked by the domain (email, uri, uri-reference, duration) are removed from both
+  documents: the generated models keep these values as strings, with their pattern and length.
 
 Anything else is left as FastAPI wrote it, so that oasdiff reports every remaining difference.
 
-Usage: python -I spec.py <contract> <module>:<application> <spec.json> <contract.json> [<import path>...]
-Writes the normalized specification and the copy of the contract.
+Usage: python -I spec.py <contract.json> <module>:<application> <spec.json> <copy.json> [<import path>...]
+Reads the contract in JSON (compare.mjs converts it), writes the normalized specification and the
+copy of the contract. Runs with the interpreter of the backend: it needs only FastAPI.
 """
 
 import importlib
@@ -31,7 +34,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import yaml
 from fastapi.openapi.utils import get_openapi
 
 _FROM_CONTRACT = ("info", "servers", "tags", "security")
@@ -40,6 +42,7 @@ _VALIDATION_ERROR_SCHEMAS = ("HTTPValidationError", "ValidationError")
 _VALIDATION_ERROR_REF = "#/components/schemas/HTTPValidationError"
 _NULL = {"type": "null"}
 _METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
+_DOMAIN_FORMATS = ("email", "uri", "uri-reference", "duration")
 
 
 def _load_application(target: str, import_paths: list[str]) -> Any:
@@ -87,6 +90,19 @@ def _normalize_operation(operation: dict[str, Any]) -> None:
     operation["responses"] = _collapse_null(responses, keep_null=True)
 
 
+def without_domain_formats(node: Any) -> Any:
+    """Removes the formats checked by the domain from every string schema."""
+    if isinstance(node, list):
+        return [without_domain_formats(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    return {
+        key: without_domain_formats(value)
+        for key, value in node.items()
+        if not (key == "format" and value in _DOMAIN_FORMATS and node.get("type") in ("string", ["string", "null"]))
+    }
+
+
 def with_effective_security(document: dict[str, Any]) -> dict[str, Any]:
     """States on every operation the security it has, the default one of the document if none."""
     for path_item in document.get("paths", {}).values():
@@ -124,15 +140,16 @@ def normalize(spec: dict[str, Any], contract: dict[str, Any]) -> dict[str, Any]:
 def main(arguments: list[str]) -> None:
     """Writes the normalized specification of the application named on the command line."""
     contract_file, target, output, contract_output, *import_paths = arguments
-    contract = yaml.safe_load(Path(contract_file).read_text(encoding="utf-8"))
+    contract = json.loads(Path(contract_file).read_text(encoding="utf-8"))
     application = _load_application(target, import_paths)
     spec = get_openapi(
         title=contract["info"]["title"],
         version=contract["info"]["version"],
         routes=application.routes,
+        separate_input_output_schemas=application.separate_input_output_schemas,
     )
-    Path(output).write_text(json.dumps(normalize(spec, contract), indent=2, sort_keys=True), encoding="utf-8")
-    copy = with_effective_security(yaml.safe_load(Path(contract_file).read_text(encoding="utf-8")))
+    Path(output).write_text(json.dumps(without_domain_formats(normalize(spec, contract)), indent=2, sort_keys=True), encoding="utf-8")
+    copy = without_domain_formats(with_effective_security(json.loads(Path(contract_file).read_text(encoding="utf-8"))))
     Path(contract_output).write_text(json.dumps(copy, indent=2, sort_keys=True), encoding="utf-8")
 
 

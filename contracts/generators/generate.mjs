@@ -7,7 +7,7 @@
 // Usage: node generators/generate.mjs [--input <contract>] [--root <folder>] [--only <a,b>]
 // Defaults: contracts/openapi.yaml, the root of the repository, every generator.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createRequire } from 'node:module';
 import { createClient } from '@hey-api/openapi-ts';
@@ -49,6 +49,25 @@ function normalize(dir) {
   }
 }
 
+// Marker of an optional property that is not nullable, written on it by the record template.
+const nullRejected = (pkg) => `package ${pkg};
+
+import java.lang.annotation.Documented;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+/**
+ * Marks an optional property that is not nullable in the contract: when it is absent, the record
+ * component is null; when the request sets it to null, the backend's JSON mapper refuses the request.
+ */
+@Documented
+@Retention(RetentionPolicy.RUNTIME)
+@Target({ElementType.RECORD_COMPONENT, ElementType.PARAMETER, ElementType.FIELD, ElementType.METHOD})
+public @interface NullRejected {}
+`;
+
 function spring(installed, input, root) {
   const work = temporaryDirectory('spring');
   try {
@@ -62,6 +81,9 @@ function spring(installed, input, root) {
       writeFileSync(join(work, 'src/main/java', ...name.split('.'), 'package-info.java'),
         `/** ${what} of the HTTP API, generated from the contract. */\n@NullMarked\npackage ${name};\n\nimport org.jspecify.annotations.NullMarked;\n`);
     }
+    // The marker written by the record template; the backend's JSON mapper gives it its meaning.
+    writeFileSync(join(work, 'src/main/java', ...config.modelPackage.split('.'), 'NullRejected.java'),
+      nullRejected(config.modelPackage));
     for (const file of files(generated)) {
       writeFileSync(file, `// SPDX-License-Identifier: Apache-2.0\n// ${notice}\n${readFileSync(file, 'utf8')}`);
     }
@@ -101,12 +123,34 @@ function pydantic(installed, input, root) {
   }
 }
 
+// The files of client/ and core/ are the runtime of Hey API, copied as they are: they keep its MIT
+// licence, and the projects do not type-check them (they do not compile with every option of
+// TypeScript; Hey API tests them).
+const runtimeFolders = new Set(['client', 'core']);
+const heyApiHeader = [
+  '// SPDX-License-Identifier: MIT',
+  '// SPDX-FileCopyrightText: Hey API',
+  '// Runtime of the client, copied from @hey-api/openapi-ts. Do not edit: run "npm run --prefix contracts generate".',
+  '// @ts-nocheck',
+].join('\n');
+
+function relicenseRuntime(dir) {
+  for (const file of files(dir).filter((f) => runtimeFolders.has(basename(dirname(f))))) {
+    const lines = readFileSync(file, 'utf8').split('\n');
+    if (lines[0] !== '// SPDX-License-Identifier: Apache-2.0') throw new Error(`Unexpected header in ${file}`);
+    writeFileSync(file, [heyApiHeader, ...lines.slice(2)].join('\n'));
+  }
+}
+
 async function typescript(input, root, only) {
   const jobs = heyApiJobs(input, root)
     .filter((job) => only.has(Object.keys(heyApiTargets).find((t) => job.output.path === join(root, heyApiTargets[t]))))
     .map((job) => ({ ...job, logs: { file: false, level: 'silent' } }));
   if (jobs.length > 0) await createClient(jobs);
-  for (const job of jobs) normalize(job.output.path);
+  for (const job of jobs) {
+    relicenseRuntime(job.output.path);
+    normalize(job.output.path);
+  }
 }
 
 export async function generate({ input = join(contracts, 'openapi.yaml'), root = join(contracts, '..'), only = Object.keys(targets) } = {}) {
@@ -114,7 +158,10 @@ export async function generate({ input = join(contracts, 'openapi.yaml'), root =
   const unknown = [...selected].filter((t) => !(t in targets));
   if (unknown.length > 0) throw new Error(`Unknown generator: ${unknown.join(', ')}`);
   if (!existsSync(input)) throw new Error(`Contract not found: ${input}`);
-  const installed = await tools();
+  const installed = await tools([
+    ...(selected.has('spring') ? ['openapiGenerator'] : []),
+    ...(selected.has('pydantic') ? ['python'] : []),
+  ]);
   if (selected.has('spring')) spring(installed, input, root);
   if (selected.has('pydantic')) pydantic(installed, input, root);
   await typescript(input, root, selected);
