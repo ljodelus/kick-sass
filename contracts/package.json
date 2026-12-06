@@ -10,7 +10,7 @@
     "test:rules": "node spectral-tests/run.mjs"
   },
   "devDependencies": {
-    "@stoplight/spectral-cli": "6.17.0"
+    "@stoplight/spectral-cli": "6.17.1"
   },
   "engines": {
     "node": ">=24 <25"
