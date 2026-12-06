@@ -1,0 +1,41 @@
+{
+  "$comment": "Code generators of the contract that are not npm packages. Every file is checked against its SHA-256 before use. The npm tools (Hey API, TypeScript) are pinned in contracts/package.json, the Python ones in requirements.txt.",
+  "openapiGenerator": {
+    "version": "7.27.0",
+    "url": "https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/7.27.0/openapi-generator-cli-7.27.0.jar",
+    "sha256": "db9c4b738727698748746144394cb7ee96512fe50166555baaeeca9311ee1dba"
+  },
+  "oasdiff": {
+    "version": "1.35.0",
+    "assets": {
+      "linux-x64": {
+        "url": "https://github.com/oasdiff/oasdiff/releases/download/v1.35.0/oasdiff_1.35.0_linux_amd64.tar.gz",
+        "sha256": "a8023002fcb2eaa7f5758148a9303cb63d33b939886df312268bc0fc7b939140"
+      },
+      "linux-arm64": {
+        "url": "https://github.com/oasdiff/oasdiff/releases/download/v1.35.0/oasdiff_1.35.0_linux_arm64.tar.gz",
+        "sha256": "1f8b5aa033cd0240ae6c53460268bcd6e578526666a4487a781ece8cef39fbdd"
+      },
+      "darwin-x64": {
+        "url": "https://github.com/oasdiff/oasdiff/releases/download/v1.35.0/oasdiff_1.35.0_darwin_all.tar.gz",
+        "sha256": "964ad2c0331768c4515fc49779827094bc89a65b1d309dac28886d1c3faf305c"
+      },
+      "darwin-arm64": {
+        "url": "https://github.com/oasdiff/oasdiff/releases/download/v1.35.0/oasdiff_1.35.0_darwin_all.tar.gz",
+        "sha256": "964ad2c0331768c4515fc49779827094bc89a65b1d309dac28886d1c3faf305c"
+      },
+      "win32-x64": {
+        "url": "https://github.com/oasdiff/oasdiff/releases/download/v1.35.0/oasdiff_1.35.0_windows_amd64.tar.gz",
+        "sha256": "5cdea2b64bd083d16dff19dba3aae011a0b7388ab33df81051cfc76800bf73e0"
+      },
+      "win32-arm64": {
+        "url": "https://github.com/oasdiff/oasdiff/releases/download/v1.35.0/oasdiff_1.35.0_windows_arm64.tar.gz",
+        "sha256": "da981a1d29092d43e692e65f90c5ce90232849e2aa9a7c1e417bd85108e58d98"
+      }
+    }
+  },
+  "python": {
+    "version": "3.14",
+    "requirements": "requirements.txt"
+  }
+}

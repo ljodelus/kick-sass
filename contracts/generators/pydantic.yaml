@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+# datamodel-code-generator: Pydantic v2 models of the FastAPI backend, one module for the whole
+# contract. generate.mjs turns each key into the option "--<key>" (true: the flag alone; a list:
+# several values). A request body is closed by the contract ("additionalProperties: false"), which
+# gives extra="forbid"; responses stay tolerant.
+input-file-type: openapi
+openapi-scopes: [schemas]
+output-model-type: pydantic_v2.BaseModel
+target-python-version: "3.14"
+target-pydantic-version: "2.12"
+use-annotated: true
+field-constraints: true
+use-standard-collections: true
+use-union-operator: true
+use-specialized-enum: true
+collapse-root-models: true
+output-datetime-class: AwareDatetime
+use-schema-description: true
+use-field-description: true
+disable-future-imports: true
+disable-timestamp: true
+no-allow-remote-refs: true
+strict-refs: true
+formatters: [black, isort]
+# The format of an email address is checked by the domain, the same way in both backends (no
+# email-validator, no @Email): the model keeps the string and its maximum length.
+type-mappings: ["string+email=string"]

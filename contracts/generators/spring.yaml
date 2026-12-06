@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+# openapi-generator, generator "spring": controller interfaces and DTOs of the Spring backend.
+# Run by generate.mjs; only the API and model packages are kept.
+generatorName: spring
+library: spring-boot
+apiPackage: com.afrixsolution.kicksaas.generated.http
+modelPackage: com.afrixsolution.kicksaas.generated.http.model
+globalProperties:
+  apis: ""
+  models: ""
+  apiDocs: "false"
+  modelDocs: "false"
+  apiTests: "false"
+  modelTests: "false"
+additionalProperties:
+  useSpringBoot4: true
+  useJackson3: true
+  interfaceOnly: true
+  skipDefaultInterface: true
+  useTags: true
+  useBeanValidation: true
+  # JsonNullable is not needed: a nullable property is "type: [T, 'null']".
+  openApiNullable: false
+  useJspecify: true
+  # DTOs are immutable records.
+  useRecords: true
+  # Inclusion and null handling stay with the backend's JSON mapper.
+  generateJsonIncludeAnnotations: false
+  generateJsonSetterNullsAnnotations: false
+  # The contract is served by the backend from contracts/openapi.yaml, never from annotations.
+  documentationProvider: none
+  annotationLibrary: none
+  hideGenerationTimestamp: true
+  sourceFolder: src/main/java
