@@ -30,6 +30,11 @@
       "matchPackageNames": ["js-yaml"],
       "matchUpdateTypes": ["major"],
       "enabled": false
+    },
+    {
+      "description": "TypeScript stays on 6.0.x, the range accepted by Angular 22 and typescript-eslint; the code generator also needs the compiler API that TypeScript 7.0 does not ship.",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1"
     }
   ]
 }
