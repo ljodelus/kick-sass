@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: Apache-2.0
+# Small contract of the FastAPI comparison test: equal_app.py must match it, faulty_app.py must not.
+openapi: 3.1.1
+info:
+  title: Comparison test
+  version: 0.1.0
+servers:
+  - url: /
+security:
+  - app: []
+tags:
+  - name: notes
+paths:
+  /v1/app/notes:
+    get:
+      tags: [notes]
+      operationId: listNotes
+      parameters:
+        - $ref: "#/components/parameters/OrganizationHeader"
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        "200":
+          description: One page of notes.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotePage" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [notes]
+      operationId: createNote
+      parameters:
+        - $ref: "#/components/parameters/OrganizationHeader"
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoteCreate" }
+      responses:
+        "201":
+          description: The note was created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Note" }
+        "422": { $ref: "#/components/responses/UnprocessableContent" }
+  /v1/public/ping:
+    get:
+      tags: [notes]
+      operationId: ping
+      security: []
+      responses:
+        "204": { description: Alive. }
+components:
+  securitySchemes:
+    app:
+      type: openIdConnect
+      openIdConnectUrl: https://auth.example.com/realms/workspace/.well-known/openid-configuration
+  parameters:
+    OrganizationHeader:
+      name: Organization-Id
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    NotFound:
+      description: Not found.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    UnprocessableContent:
+      description: Refused.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    NoteStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED]
+    Note:
+      type: object
+      required: [id, title, status, archived_at]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string, maxLength: 100 }
+        status: { $ref: "#/components/schemas/NoteStatus" }
+        archived_at: { type: [string, "null"], format: date-time }
+    NoteCreate:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 100 }
+        archived_at: { type: [string, "null"], format: date-time }
+    NotePage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Note" } }
+        next_cursor: { type: [string, "null"], maxLength: 512 }
+    Problem:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, pattern: "^[A-Z][A-Z0-9_]{2,63}$" }
+        detail: { type: [string, "null"], maxLength: 1000 }

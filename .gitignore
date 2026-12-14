@@ -50,3 +50,6 @@ CLAUDE.local.md
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Code generators, downloaded and checked by contracts/generators/tools.mjs
+contracts/.tools/

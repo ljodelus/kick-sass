@@ -1,21 +1,29 @@
 {
   "name": "kicksaas-contracts",
   "private": true,
-  "description": "Tools that check the KickSaaS contract.",
+  "description": "Contract of KickSaaS: the tools that check it and generate the code that depends on it.",
   "license": "Apache-2.0",
   "scripts": {
     "lint": "npm run lint:contract && npm run lint:modules",
     "lint:contract": "spectral lint openapi.yaml \"events/*.yaml\" \"!events/translators.yaml\" --ruleset .spectral.yaml --fail-severity=hint",
     "lint:modules": "spectral lint modules.yaml --ruleset .spectral-modules.yaml --fail-severity=hint",
-    "test:rules": "node spectral-tests/run.mjs"
+    "test:rules": "node spectral-tests/run.mjs",
+    "generate": "node generators/generate.mjs",
+    "tools": "node generators/tools.mjs",
+    "test:generators": "node generators/tests/run.mjs"
   },
   "devDependencies": {
-    "@stoplight/spectral-cli": "6.17.0"
+    "@hey-api/openapi-ts": "0.99.0",
+    "@stoplight/spectral-cli": "6.17.0",
+    "typescript": "6.0.3"
   },
   "engines": {
     "node": ">=24 <25"
   },
   "scarfSettings": {
     "enabled": false
+  },
+  "overrides": {
+    "js-yaml": "4.3.2"
   }
 }

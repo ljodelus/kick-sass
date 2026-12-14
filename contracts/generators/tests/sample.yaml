@@ -1,0 +1,207 @@
+# SPDX-License-Identifier: Apache-2.0
+# Sample operations of the generator tests. tests/run.mjs merges them into a copy of openapi.yaml
+# (paths, tags and schemas), so the generators run on the shared components of the contract.
+tags:
+  - name: crm
+    description: Contacts, companies, opportunities and activities.
+  - name: demo
+    description: Public demonstration.
+paths:
+  /v1/app/contacts:
+    get:
+      tags: [crm]
+      operationId: listContacts
+      summary: List contacts
+      description: Cursor-paginated list of the contacts of the organization.
+      security: [{ app: [] }]
+      parameters:
+        - $ref: "#/components/parameters/OrganizationHeader"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Query"
+        - name: sort
+          in: query
+          required: false
+          description: Sort field, prefix `-` for descending order.
+          schema: { type: string, enum: [created_at, -created_at], default: -created_at }
+      responses:
+        "200":
+          description: One page of contacts.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContactPage" }
+              examples:
+                firstPage:
+                  value:
+                    items:
+                      - id: 0192f0c1-7c8e-7d3a-9b1e-3f2a1c4d5e6f
+                        email: jane.doe@example.org
+                        status: ACTIVE
+                        created_at: "2026-11-20T08:30:00Z"
+                    next_cursor: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+    post:
+      tags: [crm]
+      operationId: createContact
+      summary: Create a contact
+      description: Creates a contact in the organization.
+      security: [{ app: [] }]
+      parameters:
+        - $ref: "#/components/parameters/OrganizationHeader"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactCreate" }
+            examples:
+              minimal:
+                value: { email: jane.doe@example.org }
+      responses:
+        "201":
+          description: The contact was created.
+          headers:
+            Location: { $ref: "#/components/headers/Location" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Contact" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/UnprocessableContent" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /v1/app/contacts/{contact_id}:
+    parameters:
+      - name: contact_id
+        in: path
+        required: true
+        description: Identifier of the contact.
+        schema: { type: string, format: uuid }
+    get:
+      tags: [crm]
+      operationId: getContact
+      summary: Get a contact
+      description: Returns one contact of the organization.
+      security: [{ app: [] }]
+      parameters:
+        - $ref: "#/components/parameters/OrganizationHeader"
+      responses:
+        "200":
+          description: The contact.
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Contact" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+    patch:
+      tags: [crm]
+      operationId: updateContact
+      summary: Update a contact
+      description: Updates a contact; the entity tag of the read version is required.
+      security: [{ app: [] }]
+      parameters:
+        - $ref: "#/components/parameters/OrganizationHeader"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactUpdate" }
+      responses:
+        "200":
+          description: The updated contact.
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Contact" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/UnprocessableContent" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /v1/public/demo/signups:
+    post:
+      tags: [demo]
+      operationId: signUpForDemo
+      summary: Sign up for the demonstration
+      description: Public form, protected by an ALTCHA challenge.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DemoSignup" }
+      responses:
+        "202": { description: The sign-up was accepted. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/UnprocessableContent" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+schemas:
+  ContactStatus:
+    type: string
+    description: Status of a contact.
+    enum: [ACTIVE, ARCHIVED]
+  Contact:
+    type: object
+    description: A contact. Read with tolerance; new optional properties may appear.
+    required: [id, email, status, created_at]
+    properties:
+      id: { type: string, format: uuid, x-kicksaas-classification: internal }
+      email: { type: string, format: email, maxLength: 254, x-kicksaas-classification: confidential, x-kicksaas-personal: true }
+      display_name: { type: [string, "null"], maxLength: 200, x-kicksaas-classification: confidential, x-kicksaas-personal: true }
+      status: { $ref: "#/components/schemas/ContactStatus", x-kicksaas-classification: internal }
+      lifetime_value: { $ref: "#/components/schemas/Money", x-kicksaas-classification: confidential }
+      created_at: { $ref: "#/components/schemas/Instant", x-kicksaas-classification: internal }
+  ContactCreate:
+    type: object
+    additionalProperties: false
+    description: Data of a new contact.
+    required: [email]
+    properties:
+      email: { type: string, format: email, maxLength: 254, x-kicksaas-classification: confidential, x-kicksaas-personal: true }
+      display_name: { type: [string, "null"], maxLength: 200, x-kicksaas-classification: confidential, x-kicksaas-personal: true }
+      website: { type: string, format: uri, maxLength: 2048, x-kicksaas-classification: confidential }
+      follow_up_after: { $ref: "#/components/schemas/Duration", x-kicksaas-classification: internal }
+  ContactUpdate:
+    type: object
+    additionalProperties: false
+    description: Changed data of a contact.
+    properties:
+      display_name: { type: [string, "null"], maxLength: 200, x-kicksaas-classification: confidential, x-kicksaas-personal: true }
+      status: { $ref: "#/components/schemas/ContactStatus", x-kicksaas-classification: internal }
+  ContactPage:
+    type: object
+    description: One page of contacts.
+    required: [items, next_cursor]
+    properties:
+      items: { type: array, maxItems: 100, items: { $ref: "#/components/schemas/Contact" }, x-kicksaas-classification: internal }
+      next_cursor: { type: [string, "null"], maxLength: 512, x-kicksaas-classification: internal }
+  DemoSignup:
+    type: object
+    additionalProperties: false
+    description: Sign-up to the public demonstration.
+    required: [email, altcha]
+    properties:
+      email: { type: string, format: email, maxLength: 254, x-kicksaas-classification: confidential, x-kicksaas-personal: true }
+      altcha: { type: string, maxLength: 4096, x-kicksaas-classification: internal }

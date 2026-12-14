@@ -13,6 +13,7 @@ Single source of everything shared between the backends and the fronts. Code tha
 | `.spectral-modules.yaml`, `spectral-functions/` | Rules of `modules.yaml` and the functions of the project rules |
 | `spectral-tests/` | Conforming and faulty documents that test every project rule |
 | `schemas/` | JSON schemas of the shared files |
+| `generators/` | Code generation: configuration and pins of the generators, single command, FastAPI comparison ([details](generators/README.md)) |
 
 Still to come: jobs, authorization, audit, retention, resilience, telemetry, secrets, templates, AI prompts and tool definitions (`ai/`), container images (`images.yaml`) and reference cases.
 
@@ -22,4 +23,14 @@ Still to come: jobs, authorization, audit, retention, resilience, telemetry, sec
 npm ci --prefix contracts          # install scripts are disabled by contracts/.npmrc
 npm run --prefix contracts lint
 npm run --prefix contracts test:rules
+```
+
+## Generate
+
+Controllers, models and clients are generated from `openapi.yaml`, never written by hand. After any
+change of the contract, regenerate and commit the generated folders with it:
+
+```bash
+npm run --prefix contracts generate          # all generated folders, see generators/README.md
+npm run --prefix contracts test:generators   # form of the output, FastAPI comparison, folders up to date
 ```

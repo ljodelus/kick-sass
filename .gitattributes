@@ -6,6 +6,11 @@
 mvnw          text eol=lf
 Dockerfile*   text eol=lf
 
+# Generated code and the templates it comes from keep LF everywhere: the generator writes LF, and
+# the check of the generated folders compares bytes.
+**/generated/**                     text eol=lf
+contracts/generators/templates/**   text eol=lf
+
 # Windows scripts keep CRLF.
 *.cmd         text eol=crlf
 *.bat         text eol=crlf
