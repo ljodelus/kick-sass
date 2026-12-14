@@ -18,6 +18,18 @@
       "description": "The Python tools of the contract are resolved together, without dependency resolution at install time: update them in one pull request.",
       "matchFileNames": ["contracts/generators/requirements.txt"],
       "groupName": "Python tools of the contract"
+    },
+    {
+      "description": "A major version of a Python tool enters only through a new resolution of the whole list, once the generators accept it.",
+      "matchFileNames": ["contracts/generators/requirements.txt"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "js-yaml is forced for the Hey API reference parser: stay on its major version until that parser moves.",
+      "matchPackageNames": ["js-yaml"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     }
   ]
 }
