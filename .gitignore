@@ -13,6 +13,8 @@ coverage/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+.coverage.*
 
 # IDE and OS files
 .idea/

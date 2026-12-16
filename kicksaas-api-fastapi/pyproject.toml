@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: Apache-2.0
+[project]
+name = "kicksaas-api-fastapi"
+version = "0.0.0"
+description = "FastAPI backend of KickSaaS: a modular monolith that implements the shared API contract."
+license = "Apache-2.0"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "fastapi==0.163.1",
+    "pydantic==2.14.3",
+    "pydantic-settings==2.16.3",
+    "uvicorn==0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "coverage==7.17.3",
+    "httpx==0.28.1",
+    "import-linter==2.16",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-randomly==5.1.0",
+    "ruff==0.17.5",
+]
+
+[build-system]
+requires = ["uv_build==0.13.8"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "kicksaas"
+
+[tool.uv]
+# Only versions published at least 30 days before they were pinned: the resolver ignores anything
+# newer than this date. Move it forward only together with a new resolution.
+exclude-newer = "2026-11-16T00:00:00Z"
+required-version = "==0.13.8"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "tests"]
+extend-exclude = ["src/kicksaas/generated"]
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W", "I", "N", "UP", "B", "S", "ASYNC", "DTZ", "PT", "SIM", "RET", "ERA", "D", "PL",
+    "FBT", "TD", "BLE", "T20", "ARG", "TID251",
+]
+
+# A TODO names its ticket, "# TODO(TK-000): ...", instead of a link on the next line: the form is
+# checked by tests/architecture/test_source_rules.py.
+ignore = ["TD003"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"requests".msg = "Use the guarded HTTP client of the core."
+"pydantic.v1".msg = "Pydantic 1 is not used."
+"datetime.datetime.utcnow".msg = "Use an injected clock, in UTC."
+"__future__".msg = "Annotations are deferred by Python 3.14 (PEP 649)."
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D", "PLR2004"]
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+mypy_path = "src"
+packages = ["kicksaas", "tests"]
+plugins = ["pydantic.mypy"]
+exclude = ["src/kicksaas/generated/"]
+
+[[tool.mypy.overrides]]
+module = "kicksaas.generated.*"
+follow_imports = "silent"
+
+[tool.pytest]
+strict = true
+addopts = ["--import-mode=importlib"]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+parallel = true
+relative_files = true
+source = ["kicksaas"]
+omit = ["*/kicksaas/generated/*"]

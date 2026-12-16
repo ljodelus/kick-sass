@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+spring:
+  application:
+    name: kicksaas-api
+  main:
+    banner-mode: "off"
+  threads:
+    virtual:
+      enabled: true
+
+kicksaas:
+  api-docs:
+    # Serves /openapi.yaml and /docs; may be turned off in production.
+    enabled: true
+    # Replaces the placeholder host of the identity provider in the contract. No default: it must be
+    # set (KICKSAAS_API_DOCS_IDENTITY_PROVIDER_URL) whenever the documentation is served.
+
+springdoc:
+  # Swagger UI shows the contract itself. springdoc's own generation must stay on for Swagger UI to
+  # be served; it matches no path, and GeneratedSpecificationFilter hides its documents (404).
+  api-docs:
+    enabled: ${kicksaas.api-docs.enabled}
+  paths-to-match: /none
+  swagger-ui:
+    enabled: ${kicksaas.api-docs.enabled}
+    path: /docs
+    url: /openapi.yaml

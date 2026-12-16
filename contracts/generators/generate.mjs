@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Generates, from the contract, the code that depends on it, and replaces each "generated" folder:
 // - Spring: controller interfaces and DTOs (openapi-generator, spring.yaml);
-// - FastAPI: Pydantic models (datamodel-code-generator, pydantic.yaml); the routes are written by
-//   hand and their specification is compared with the contract (fastapi/compare.mjs);
+// - FastAPI: Pydantic models (datamodel-code-generator, pydantic.yaml) and a copy of the contract,
+//   which the backend serves at /openapi.yaml; the routes are written by hand and their
+//   specification is compared with the contract (fastapi/compare.mjs);
 // - Angular, React and the acceptance suite: TypeScript clients (Hey API, hey-api.mjs).
 // Usage: node generators/generate.mjs [--input <contract>] [--root <folder>] [--only <a,b>]
 // Defaults: contracts/openapi.yaml, the root of the repository, every generator.
@@ -116,6 +117,8 @@ function pydantic(installed, input, root) {
     }
     writeFileSync(join(work, 'generated', '__init__.py'), `"""Code generated from the contract. ${notice}"""\n`);
     writeFileSync(join(http, '__init__.py'), `"""Request and response bodies of the HTTP API. ${notice}"""\n`);
+    // The contract itself, served at /openapi.yaml (the Spring backend copies it at build time).
+    cpSync(input, join(work, 'generated', 'openapi.yaml'));
     normalize(join(work, 'generated'));
     replace(join(root, targets.pydantic), join(work, 'generated'));
   } finally {

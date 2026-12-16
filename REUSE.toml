@@ -11,7 +11,16 @@ path = [
   ".gitattributes",
   ".github/CODEOWNERS",
   "NOTICE",
+  "kicksaas-api-spring/.mvn/jvm.config",
+  "kicksaas-api-fastapi/uv.lock",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 AfriX Solution"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Maven Wrapper scripts, copied unchanged from the Apache Maven Wrapper 3.3.4.
+[[annotations]]
+path = ["kicksaas-api-spring/mvnw", "kicksaas-api-spring/mvnw.cmd"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "The Apache Software Foundation"
 SPDX-License-Identifier = "Apache-2.0"
