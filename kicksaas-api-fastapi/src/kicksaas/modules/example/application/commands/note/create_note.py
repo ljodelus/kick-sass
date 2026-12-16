@@ -6,7 +6,8 @@ from typing import Protocol, final
 
 from kicksaas.kernel.types import IdGenerator, OrganizationId
 from kicksaas.modules.example.application.ports import ExampleIntegrationEvents
-from kicksaas.modules.example.domain.model.note import Note, NoteId, NoteRepository, NoteText
+from kicksaas.modules.example.domain.model.note import Note, NoteRepository, NoteText
+from kicksaas.modules.example.domain.model.note.ids import NoteId
 
 __all__ = ["CreateNote", "CreateNoteCommand", "CreateNoteHandler"]
 
@@ -24,7 +25,14 @@ class CreateNote(Protocol):
     """Creates a note."""
 
     def handle(self, command: CreateNoteCommand) -> NoteId:
-        """Creates the note and returns its identifier."""
+        """Creates the note.
+
+        Args:
+            command: the organization and the text of the note.
+
+        Returns:
+            The identifier of the new note.
+        """
         ...
 
 

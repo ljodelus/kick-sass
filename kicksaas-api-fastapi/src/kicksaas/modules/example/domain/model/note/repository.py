@@ -3,8 +3,8 @@
 
 from typing import Protocol
 
+from kicksaas.modules.example.domain.model.note.ids import NoteId
 from kicksaas.modules.example.domain.model.note.note import Note
-from kicksaas.modules.example.domain.model.note.values import NoteId
 
 __all__ = ["NoteRepository"]
 
@@ -13,9 +13,20 @@ class NoteRepository(Protocol):
     """The collection of the notes."""
 
     def add(self, note: Note) -> None:
-        """Saves a new note."""
+        """Saves a new note.
+
+        Args:
+            note: the note, never saved before.
+        """
         ...
 
     def find_by_id(self, note_id: NoteId) -> Note | None:
-        """Returns the note with this identifier, or ``None``."""
+        """Finds a note.
+
+        Args:
+            note_id: the identifier of the note.
+
+        Returns:
+            The note with this identifier, or ``None``.
+        """
         ...

@@ -5,12 +5,23 @@ Its types are its own: no type of the domain or of the generated code crosses it
 """
 
 from dataclasses import dataclass, field
-from typing import Protocol, final
+from typing import Final, Protocol, final
 from uuid import UUID
 
-from kicksaas.kernel.types import OrganizationId
+from kicksaas.kernel.types import DomainError, OrganizationId
 
-__all__ = ["CreatedNote", "ExampleApi", "NewNote"]
+__all__ = ["CreatedNote", "ExampleApi", "InvalidNoteError", "NewNote"]
+
+
+@final
+class InvalidNoteError(DomainError):
+    """The note asked for breaks a rule of the module.
+
+    Its ``code`` is the stable code of the rule, which the API translates into a problem.
+    """
+
+    INVALID_NOTE_TEXT: Final = "invalid_note_text"
+    """Stable code: the text is blank or too long."""
 
 
 @final
@@ -36,7 +47,13 @@ class ExampleApi(Protocol):
     def create_note(self, note: NewNote) -> CreatedNote:
         """Creates a note.
 
+        Args:
+            note: what to create.
+
+        Returns:
+            The created note.
+
         Raises:
-            ValueError: the text is blank or too long.
+            InvalidNoteError: the text is blank or too long.
         """
         ...

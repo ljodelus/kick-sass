@@ -31,8 +31,8 @@ build-backend = "uv_build"
 module-name = "kicksaas"
 
 [tool.uv]
-# Dependencies published more than 30 days before they were pinned only (R-76): the resolver ignores
-# anything newer than this date. Move it forward only together with a new resolution.
+# Only versions published at least 30 days before they were pinned: the resolver ignores anything
+# newer than this date. Move it forward only together with a new resolution.
 exclude-newer = "2026-11-16T00:00:00Z"
 required-version = "==0.13.8"
 
@@ -47,6 +47,10 @@ select = [
     "E", "F", "W", "I", "N", "UP", "B", "S", "ASYNC", "DTZ", "PT", "SIM", "RET", "ERA", "D", "PL",
     "FBT", "TD", "BLE", "T20", "ARG", "TID251",
 ]
+
+# A TODO names its ticket, "# TODO(TK-000): ...", instead of a link on the next line: the form is
+# checked by tests/architecture/test_source_rules.py.
+ignore = ["TD003"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

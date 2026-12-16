@@ -9,7 +9,7 @@ never let a request through. Each one names the module that replaces it.
 from typing import NoReturn, final
 
 from kicksaas.kernel.ports import ActorContext, MaintenanceState
-from kicksaas.kernel.types import AccountId, ModuleName, OrganizationId
+from kicksaas.kernel.types import ModuleName, OrganizationId, UserAccountId
 
 __all__ = [
     "NotWiredAccessDecision",
@@ -39,7 +39,7 @@ def _refuse(port: str, modules: str) -> NoReturn:
 class NotWiredActorContext:
     """Provisional: replaced by the identity and organizations modules."""
 
-    def describe(self, account: AccountId, organization: OrganizationId) -> ActorContext:  # noqa: ARG002
+    def describe(self, account: UserAccountId, organization: OrganizationId) -> ActorContext:  # noqa: ARG002
         """Refuses the call."""
         _refuse("ActorContextPort", "identity and organizations")
 
@@ -50,7 +50,7 @@ class NotWiredAccessDecision:
 
     def may_do(
         self,
-        account: AccountId,  # noqa: ARG002
+        account: UserAccountId,  # noqa: ARG002
         organization: OrganizationId,  # noqa: ARG002
         module: ModuleName,  # noqa: ARG002
         action: str,  # noqa: ARG002

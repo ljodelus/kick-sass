@@ -9,8 +9,15 @@ __all__ = ["ExampleIntegrationEvents"]
 
 
 class ExampleIntegrationEvents(Protocol):
-    """Publishes the events of the example module, in the transaction of the change."""
+    """Publishes the events of the example module.
+
+    Once the core has its transactions, the events are published in the transaction of the change.
+    """
 
     def publish(self, events: list[NoteEvent]) -> None:
-        """Publishes events."""
+        """Publishes events.
+
+        Args:
+            events: the events pulled from the aggregates, in the order they were recorded.
+        """
         ...

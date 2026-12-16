@@ -4,7 +4,8 @@
 from threading import Lock
 from typing import final
 
-from kicksaas.modules.example.domain.model.note import Note, NoteId
+from kicksaas.modules.example.domain.model.note import Note
+from kicksaas.modules.example.domain.model.note.ids import NoteId
 
 __all__ = ["InMemoryNoteRepository"]
 

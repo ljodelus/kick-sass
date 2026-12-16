@@ -5,7 +5,8 @@ from typing import final
 
 from kicksaas.kernel.types import IdGenerator, OrganizationId
 from kicksaas.modules.example.domain.model.note.events import NoteCreated, NoteEvent
-from kicksaas.modules.example.domain.model.note.values import NoteId, NoteText
+from kicksaas.modules.example.domain.model.note.ids import NoteId
+from kicksaas.modules.example.domain.model.note.values import NoteText
 
 __all__ = ["Note"]
 

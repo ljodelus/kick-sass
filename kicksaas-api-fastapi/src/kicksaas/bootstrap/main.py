@@ -67,7 +67,7 @@ def create_app(api_docs: ApiDocSettings | None = None) -> FastAPI:
         docs_url=None,
         redoc_url=None,
     )
-    if settings.enabled:
+    if settings.enabled and settings.identity_provider_url is not None:
         document = ContractDocument.load(settings.identity_provider_url)
         app.include_router(api_doc_router(document))
     return app

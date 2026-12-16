@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import final
 
 from kicksaas.kernel.types import DomainEvent, OrganizationId
-from kicksaas.modules.example.domain.model.note.values import NoteId
+from kicksaas.modules.example.domain.model.note.ids import NoteId
 
 __all__ = ["NoteCreated", "NoteEvent"]
 
