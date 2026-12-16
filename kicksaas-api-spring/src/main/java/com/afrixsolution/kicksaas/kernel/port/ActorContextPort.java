@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.afrixsolution.kicksaas.kernel.port;
 
-import com.afrixsolution.kicksaas.kernel.types.AccountId;
 import com.afrixsolution.kicksaas.kernel.types.OrganizationId;
+import com.afrixsolution.kicksaas.kernel.types.UserAccountId;
 
 /**
  * Facts about the caller that the request guard checks first: the status of the account, its
@@ -19,7 +19,7 @@ public interface ActorContextPort {
    * @param organization the organization named by the request
    * @return the facts the guard checks
    */
-  ActorContext describe(AccountId account, OrganizationId organization);
+  ActorContext describe(UserAccountId account, OrganizationId organization);
 
   /**
    * Facts about an account in an organization.

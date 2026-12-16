@@ -2,6 +2,7 @@
 package com.afrixsolution.kicksaas.kernel.json;
 
 import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
 import tools.jackson.databind.BeanDescription;
 import tools.jackson.databind.DeserializationConfig;
 import tools.jackson.databind.DeserializationContext;
@@ -11,9 +12,9 @@ import tools.jackson.databind.deser.std.DelegatingDeserializer;
 import tools.jackson.databind.module.SimpleModule;
 
 /**
- * Refuses a number where a date or a time is expected: the contract writes them as ISO 8601
- * strings, and the java.time deserializers would otherwise read a Unix timestamp. The coercion
- * settings of Jackson do not reach those deserializers.
+ * Reads a date or a time only from a string: the contract writes them as ISO 8601 strings, and the
+ * java.time deserializers would otherwise read a Unix timestamp, an array ({@code [2026,12,16]}) or
+ * an empty array (as null). The coercion settings of Jackson do not reach those deserializers.
  */
 public final class TextualDateTimeModule extends SimpleModule {
 
@@ -42,7 +43,7 @@ public final class TextualDateTimeModule extends SimpleModule {
     }
   }
 
-  /** Refuses a numeric token, then lets the real deserializer read the string. */
+  /** Refuses any token but a string, then lets the real deserializer read the string. */
   private static final class TextOnlyDeserializer extends DelegatingDeserializer {
 
     TextOnlyDeserializer(ValueDeserializer<?> delegate) {
@@ -56,9 +57,9 @@ public final class TextualDateTimeModule extends SimpleModule {
 
     @Override
     public Object deserialize(JsonParser parser, DeserializationContext context) {
-      if (parser.currentToken().isNumeric()) {
+      if (!parser.hasToken(JsonToken.VALUE_STRING)) {
         return context.reportInputMismatch(
-            handledType(), "A date or a time must be an ISO 8601 string, not a number");
+            handledType(), "A date or a time must be an ISO 8601 string");
       }
       return _delegatee.deserialize(parser, context);
     }

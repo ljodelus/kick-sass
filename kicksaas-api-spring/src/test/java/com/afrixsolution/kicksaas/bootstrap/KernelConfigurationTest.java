@@ -3,15 +3,15 @@ package com.afrixsolution.kicksaas.bootstrap;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.afrixsolution.kicksaas.kernel.types.AccountId;
 import com.afrixsolution.kicksaas.kernel.types.ModuleName;
 import com.afrixsolution.kicksaas.kernel.types.OrganizationId;
+import com.afrixsolution.kicksaas.kernel.types.UserAccountId;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class KernelConfigurationTest {
 
-  private static final AccountId ACCOUNT = new AccountId(UUID.randomUUID());
+  private static final UserAccountId ACCOUNT = new UserAccountId(UUID.randomUUID());
   private static final OrganizationId ORGANIZATION = new OrganizationId(UUID.randomUUID());
   private static final ModuleName CRM = new ModuleName("crm");
 

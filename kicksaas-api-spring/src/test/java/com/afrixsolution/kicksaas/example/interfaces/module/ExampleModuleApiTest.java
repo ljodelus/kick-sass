@@ -4,8 +4,10 @@ package com.afrixsolution.kicksaas.example.interfaces.module;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.afrixsolution.kicksaas.example.api.ExampleApi.InvalidNote;
 import com.afrixsolution.kicksaas.example.api.ExampleApi.NewNote;
 import com.afrixsolution.kicksaas.example.application.command.note.CreateNoteHandler;
+import com.afrixsolution.kicksaas.example.domain.model.note.InvalidNoteText;
 import com.afrixsolution.kicksaas.example.infrastructure.messaging.InMemoryExampleIntegrationEvents;
 import com.afrixsolution.kicksaas.example.infrastructure.persistence.InMemoryNoteRepository;
 import com.afrixsolution.kicksaas.kernel.types.OrganizationId;
@@ -28,9 +30,14 @@ class ExampleModuleApiTest {
   }
 
   @Test
-  void refuses_a_blank_text_with_the_exception_the_api_declares() {
+  void refuses_a_blank_text_with_the_exception_the_api_declares_and_its_stable_code() {
     assertThatThrownBy(() -> api.createNote(new NewNote(ORGANIZATION, " ")))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOfSatisfying(
+            InvalidNote.class,
+            e -> {
+              assertThat(e.code()).isEqualTo(InvalidNote.INVALID_NOTE_TEXT);
+              assertThat(e.getCause()).isInstanceOf(InvalidNoteText.class);
+            });
   }
 
   @Test

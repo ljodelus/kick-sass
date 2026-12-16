@@ -65,14 +65,25 @@ class NoteTest {
   void rejects_a_text_longer_than_the_limit() {
     var text = "a".repeat(NoteText.MAX_LENGTH + 1);
 
-    assertThatThrownBy(() -> new NoteText(text)).isInstanceOf(InvalidNoteText.class);
+    assertThatThrownBy(() -> new NoteText(text))
+        .isInstanceOf(InvalidNoteText.class)
+        .hasMessage("The text of a note has at most 500 characters");
   }
 
   @Test
-  void accepts_a_text_at_the_limit_counted_in_characters() {
-    var text = "é".repeat(NoteText.MAX_LENGTH);
+  void counts_the_length_in_code_points() {
+    var atLimit = "\uD83D\uDE00".repeat(NoteText.MAX_LENGTH);
 
-    assertThat(new NoteText(text).value()).hasSize(NoteText.MAX_LENGTH);
+    assertThat(new NoteText(atLimit).value()).isEqualTo(atLimit);
+    assertThatThrownBy(() -> new NoteText(atLimit + "\uD83D\uDE00"))
+        .isInstanceOf(InvalidNoteText.class);
+  }
+
+  @Test
+  void rejects_a_text_of_no_break_spaces() {
+    assertThatThrownBy(() -> new NoteText("\u00A0\u202F\u00A0"))
+        .isInstanceOf(InvalidNoteText.class)
+        .hasMessage("The text of a note must not be blank");
   }
 
   @Test

@@ -9,7 +9,12 @@ import java.util.UUID;
 
 /**
  * Generates UUID version 7 (RFC 9562, section 5.7): 48 bits of Unix time in milliseconds, then 74
- * random bits. Identifiers created in different milliseconds sort by creation time.
+ * random bits. Identifiers created in different milliseconds sort by creation time; identifiers
+ * created in the same millisecond are not ordered among themselves.
+ *
+ * <p>Known difference with the FastAPI backend, which uses {@code uuid.uuid7()} of the Python
+ * standard library: there, the clock is the system clock, not an injected one, and a counter keeps
+ * identifiers of the same millisecond in creation order. Both are valid UUID version 7.
  */
 public final class UuidV7Generator implements IdGenerator {
 

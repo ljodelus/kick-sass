@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 /**
  * Hides the specification that springdoc builds from the controllers: Swagger UI needs springdoc's
@@ -24,7 +25,9 @@ public final class GeneratedSpecificationFilter extends OncePerRequestFilter {
 
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
-    String path = request.getRequestURI().substring(request.getContextPath().length());
+    // The decoded path without path parameters, as Spring matches it: /v3/api-%64ocs and
+    // /v3/api-docs;x=1 both reach the specification.
+    String path = UrlPathHelper.defaultInstance.getLookupPathForRequest(request);
     boolean generated =
         path.equals(PREFIX) || path.startsWith(PREFIX + ".") || path.startsWith(PREFIX + "/");
     return !generated || path.equals(SWAGGER_CONFIG);

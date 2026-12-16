@@ -9,9 +9,9 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.type.LogicalType;
 
 /**
- * Rules of the JSON mapper for the requests, the same as the FastAPI backend: requests are closed
- * (an unknown property is refused), scalars are never converted (a string is not read as a number,
- * a number is not read as a string, a date is never a number), and {@code NullRejected} refuses an
+ * Rules of the JSON mapper for the requests: requests are closed (an unknown property is refused),
+ * scalars are never converted (a string is not read as a number, a number is not read as a string),
+ * a date or a time is read only from an ISO 8601 string, and {@code NullRejected} refuses an
  * explicit null.
  */
 public final class JsonRules {

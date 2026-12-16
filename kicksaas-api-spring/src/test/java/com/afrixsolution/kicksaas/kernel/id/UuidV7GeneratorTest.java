@@ -45,6 +45,23 @@ class UuidV7GeneratorTest {
   }
 
   @Test
+  void keeps_only_the_random_bits_that_fit_beside_the_version_and_the_variant() {
+    var allOnes =
+        new SecureRandom() {
+          private static final long serialVersionUID = 1L;
+
+          @Override
+          public long nextLong() {
+            return -1L;
+          }
+        };
+    var id = new UuidV7Generator(Clock.fixed(NOW, ZoneOffset.UTC), allOnes).next();
+
+    assertThat(id.getMostSignificantBits()).isEqualTo((NOW.toEpochMilli() << 16) | 0x7FFFL);
+    assertThat(id.getLeastSignificantBits()).isEqualTo(0xBFFF_FFFF_FFFF_FFFFL);
+  }
+
+  @Test
   void refuses_a_clock_before_1970() {
     var generator = generatorAt(Instant.parse("1969-12-31T23:59:59Z"));
 

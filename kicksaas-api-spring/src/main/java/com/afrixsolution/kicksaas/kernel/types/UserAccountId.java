@@ -9,10 +9,10 @@ import java.util.UUID;
  *
  * @param value the UUID of the account
  */
-public record AccountId(UUID value) {
+public record UserAccountId(UUID value) {
 
   /** Rejects a missing value. */
-  public AccountId {
+  public UserAccountId {
     Objects.requireNonNull(value, "value");
   }
 }

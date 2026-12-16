@@ -19,7 +19,7 @@ public final class InMemoryNoteRepository implements NoteRepository {
   @Override
   public void add(Note note) {
     if (notes.putIfAbsent(note.id(), note) != null) {
-      throw new IllegalStateException("A note with this identifier already exists");
+      throw new IllegalStateException("A note with this identifier is already saved");
     }
   }
 

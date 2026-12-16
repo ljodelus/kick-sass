@@ -24,6 +24,19 @@ public abstract class DomainException extends RuntimeException {
     this.code = Objects.requireNonNull(code, "code");
   }
 
+  /**
+   * Creates the exception from another one, for example when a module API translates a domain
+   * exception into the one it declares.
+   *
+   * @param code stable code of the broken rule, in snake case
+   * @param message explanation for developers; it never carries personal data
+   * @param cause the exception translated
+   */
+  protected DomainException(String code, String message, Throwable cause) {
+    super(message, cause);
+    this.code = Objects.requireNonNull(code, "code");
+  }
+
   /** Returns the stable code of the broken rule. */
   public String code() {
     return code;

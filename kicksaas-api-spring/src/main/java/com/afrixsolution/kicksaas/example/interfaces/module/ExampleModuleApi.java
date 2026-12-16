@@ -10,7 +10,7 @@ import java.util.Objects;
 
 /**
  * Implements {@link ExampleApi} on the use cases of the module: it translates the exchange types
- * into commands, and the domain exceptions into the exceptions the API declares.
+ * into commands, and the domain exceptions into the exception the API declares, with the same code.
  */
 public final class ExampleModuleApi implements ExampleApi {
 
@@ -31,7 +31,7 @@ public final class ExampleModuleApi implements ExampleApi {
     try {
       text = new NoteText(request.text());
     } catch (InvalidNoteText e) {
-      throw new IllegalArgumentException(e.getMessage(), e);
+      throw new InvalidNote(e.code(), String.valueOf(e.getMessage()), e);
     }
     var id = createNote.handle(new CreateNoteCommand(request.organizationId(), text));
     return new CreatedNote(id.value());

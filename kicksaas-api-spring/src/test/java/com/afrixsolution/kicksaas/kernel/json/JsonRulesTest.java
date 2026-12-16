@@ -75,16 +75,19 @@ class JsonRulesTest {
         .isInstanceOf(DatabindException.class);
   }
 
-  @Test
-  void refuses_a_number_where_the_contract_expects_a_date() {
-    assertThatThrownBy(
-            () -> mapper.readValue("{\"start\": 20261216, \"end\": \"2026-12-31\"}", Period.class))
+  @ParameterizedTest
+  @ValueSource(strings = {"20261216", "[2026, 12, 16]", "[]", "{}", "true"})
+  void reads_a_date_only_from_a_string(String value) {
+    var json = "{\"start\": " + value + ", \"end\": \"2026-12-31\"}";
+
+    assertThatThrownBy(() -> mapper.readValue(json, Period.class))
         .isInstanceOf(DatabindException.class);
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"1765900800", "1765900800.5"})
-  void refuses_a_unix_timestamp_where_the_contract_expects_a_date_time(String value) {
+  @ValueSource(
+      strings = {"1765900800", "1765900800.5", "[2026, 12, 16, 18, 0]", "[]", "{}", "false"})
+  void reads_a_date_time_only_from_a_string(String value) {
     assertThatThrownBy(() -> mapper.readValue("{\"at\": " + value + "}", Stamped.class))
         .isInstanceOf(DatabindException.class);
   }
