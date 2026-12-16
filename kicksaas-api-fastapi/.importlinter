@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+# First rules of the structure, written by hand for the skeleton. The full set is generated from
+# contracts/modules.yaml later, and replaces this file.
+[importlinter]
+root_package = kicksaas
+include_external_packages = True
+
+[importlinter:contract:kernel-imports-no-module]
+name = The core imports no module and not the composition root
+type = forbidden
+source_modules =
+    kicksaas.kernel
+forbidden_modules =
+    kicksaas.modules
+    kicksaas.bootstrap
+
+[importlinter:contract:domain-uses-no-framework]
+name = The domain uses no framework and no generated code
+type = forbidden
+source_modules =
+    kicksaas.modules.example.domain
+forbidden_modules =
+    fastapi
+    starlette
+    pydantic
+    pydantic_settings
+    kicksaas.generated
+
+[importlinter:contract:application-uses-no-generated-code]
+name = The application and the module API use no generated code
+type = forbidden
+source_modules =
+    kicksaas.modules.example.application
+    kicksaas.modules.example.api
+forbidden_modules =
+    kicksaas.generated
